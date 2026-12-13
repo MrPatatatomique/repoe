@@ -170,6 +170,41 @@ def npc_portraits(rr: RelationalReader, file_system, data_path: Optional[str]) -
     return result
 
 
+def class_portraits(rr: RelationalReader, file_system, data_path: Optional[str]) -> dict:
+    """PoE2 : portrait de dialogue de chaque classe de personnage, exporté comme
+    `class_portraits/<Classe>.webp` (256 px de haut). Renvoie {classe : chemin de l'image}.
+    PoE1 n'en a pas (aucun fichier).
+    """
+    import os
+
+    from RePoE.parser.util import export_image
+
+    if file_system is None or data_path is None or os.environ.get("REPOE_NO_PORTRAITS"):
+        return {}
+
+    def shrink(image):
+        if image.height > PORTRAIT_HEIGHT:
+            width = round(image.width * PORTRAIT_HEIGHT / image.height)
+            image = image.resize((width, PORTRAIT_HEIGHT))
+        return image
+
+    base = "Art/Textures/Interface/2D/2DArt/UIImages/InGame/NPCWindow/Portraits/PoE2/Character/"
+    result: dict = {}
+    for c in table(rr, "Characters"):
+        name = c["Name"]
+        if not name:
+            continue
+        slug = re.sub(r"[^A-Za-z0-9]+", "_", name).strip("_")
+        try:
+            file_system.get_file(f"{base}{slug}.dds")
+        except Exception:
+            continue
+        out = f"class_portraits/{slug}.dds"
+        if export_image(f"{base}{slug}.dds", data_path, file_system, out, [".webp"], shrink, always=True):
+            result[name] = f"class_portraits/{slug}.webp"
+    return result
+
+
 def norm(text: str) -> str:
     """Clé de rapprochement : minuscules, sans « the » initial ni ponctuation."""
     text = re.sub(r"^the\s+", "", (text or "").strip(), flags=re.IGNORECASE)

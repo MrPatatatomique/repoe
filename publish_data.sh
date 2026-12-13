@@ -52,6 +52,7 @@ publish() {
   cp "$dir/version.txt" "$work/version.txt"
   # images propres au fork (portraits des PNJ)
   [[ -d "$dir/npc_portraits" ]] && cp -r "$dir/npc_portraits" "$work/npc_portraits"
+  [[ -d "$dir/class_portraits" ]] && cp -r "$dir/class_portraits" "$work/class_portraits"
   printf '# RePoE %s\n\nExport %s (ligue %s) de notre fork de RePoE, lu par poe-tool.\n' \
     "$game" "$version" "$league" > "$work/README.md"
   # published.txt (date de publication) : repère d'un nouvel export, même à version égale ;
