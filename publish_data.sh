@@ -12,6 +12,14 @@ SRC="$(realpath "${1:-../data}")"
 WHICH="${2:-all}"
 REMOTE="${3:-mine}"
 REPO="$(cd "$(dirname "$0")" && pwd)"
+WORKS=()
+cleanup() {
+  for w in "${WORKS[@]}"; do
+    git -C "$REPO" worktree remove --force "$w" || rm -rf "$w"
+  done
+  git -C "$REPO" worktree prune
+}
+trap cleanup EXIT
 
 publish() {
   local game="$1" dir="$SRC/$1" branch="data-$1"
@@ -21,7 +29,7 @@ publish() {
   league="$(cut -d. -f1-2 <<< "$version")"
   local work
   work="$(mktemp -d)"
-  trap 'git -C "$REPO" worktree remove --force "$work" 2>/dev/null || true; rm -rf "$work"' RETURN
+  WORKS+=("$work")
 
   git -C "$REPO" fetch -q "$REMOTE" "$branch" 2>/dev/null || true
   if git -C "$REPO" rev-parse -q --verify "refs/remotes/$REMOTE/$branch" >/dev/null; then
@@ -30,7 +38,7 @@ publish() {
     git -C "$REPO" worktree add -q --detach "$work"
     git -C "$work" checkout -q --orphan "$branch"
   fi
-  git -C "$work" rm -rq --ignore-unmatch . >/dev/null
+  git -C "$work" rm -rqf --ignore-unmatch . >/dev/null
   find "$work" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 
   # fichiers minifiés sous leur nom normal ; un fichier sans version minifiée est copié tel quel
