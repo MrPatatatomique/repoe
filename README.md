@@ -68,6 +68,20 @@ included in the data files.
 - `mercenary_skills.json`: Describes mercenary skills keyed by granted effect id, with their possible supports and per-level data.
 - `mercenary_supports.json`: Describes mercenary supports with their tier, family, stats and stat text.
 - `mercenary_flavour_text.json`: Lists mercenary flavour text with the tag weights that select it.
+- `quests.json`: Lists quests with their act, type, journal states (order 0 is the completed state,
+  higher orders come earlier), item rewards (with the classes they are offered to) and static rewards.
+- `quest_items.json`: Lists quest items keyed by base item id, with their help text and the quest flag they set.
+- `npcs.json`: Lists named NPCs with the quests they reward and the dialogue categories (services) they offer.
+- `bosses.json`: Lists the monster varieties that world areas declare as bosses, with their multipliers,
+  tags and areas.
+
+## Local export and published data (this fork)
+
+- `export_local.sh [out] [poe1|poe2|all]` exports both games from GGG's patch CDN into `../data/<game>/`
+  (images skipped unless `REPOE_NO_IMAGES` is unset), with the game version in `version.txt`.
+- `publish_data.sh [out] [poe1|poe2|all] [remote]` publishes an export to the `data-poe1` / `data-poe2`
+  branches: minified files under their usual names, one commit per league (a new export of the same
+  league replaces it), and a `<game>-<league>` tag on the latest export of each league.
 
 ## Credits
 

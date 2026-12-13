@@ -245,7 +245,8 @@ class GemConverter:
         if gepl["Cooldown"] > 0:
             r["cooldown"] = gepl["Cooldown"]
             cooldown_bypass_type = COOLDOWN_BYPASS_TYPES(gepl["CooldownBypassType"])
-            if cooldown_bypass_type is not COOLDOWN_BYPASS_TYPES.NONE:
+            # 3.30 : la valeur 4 (« unknown ») est donnée à des centaines de gemmes sans contournement
+            if cooldown_bypass_type not in (COOLDOWN_BYPASS_TYPES.NONE, COOLDOWN_BYPASS_TYPES.UNKNOWN):
                 r["cooldown_bypass_type"] = cooldown_bypass_type.name.lower()
         if gepl["StoredUses"] > 0:
             r["stored_uses"] = gepl["StoredUses"]

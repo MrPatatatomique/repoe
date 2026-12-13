@@ -205,6 +205,8 @@ def export_image(
     extensions=[".png", ".webp"],
     compose: Callable[[Image], Image] | None = None,
 ) -> bool:
+    if os.environ.get("REPOE_NO_IMAGES"):
+        return True
     dest = os.path.join(data_path, os.path.splitext(outfile or ddsfile)[0])
     if dest in exported_images:
         return True
