@@ -54,6 +54,11 @@ publish() {
   [[ -d "$dir/npc_portraits" ]] && cp -r "$dir/npc_portraits" "$work/npc_portraits"
   printf '# RePoE %s\n\nExport %s (ligue %s) de notre fork de RePoE, lu par poe-tool.\n' \
     "$game" "$version" "$league" > "$work/README.md"
+  # published.txt (date de publication) : repère d'un nouvel export, même à version égale ;
+  # repris tel quel tant que le contenu ne change pas
+  if git -C "$work" rev-parse -q --verify HEAD:published.txt >/dev/null; then
+    git -C "$work" show HEAD:published.txt > "$work/published.txt"
+  fi
   git -C "$work" add -A
 
   local last=""
@@ -61,11 +66,13 @@ publish() {
     last="$(git -C "$work" log -1 --format=%s | sed -n 's/^.* ligue \([0-9.]*\) .*$/\1/p')"
   fi
   local msg="$game : ligue $league (version $version)"
+  if git -C "$work" rev-parse -q --verify HEAD:published.txt >/dev/null && git -C "$work" diff --cached --quiet; then
+    echo "$game : déjà publié ($version)"
+    return 0
+  fi
+  date -u +%Y-%m-%dT%H:%M:%SZ > "$work/published.txt"
+  git -C "$work" add published.txt
   if [[ -n "$last" && "$last" == "$league" ]]; then
-    if git -C "$work" diff --cached --quiet; then
-      echo "$game : déjà publié ($version)"
-      return 0
-    fi
     git -C "$work" commit -q --amend -m "$msg"
   else
     git -C "$work" commit -q -m "$msg"
