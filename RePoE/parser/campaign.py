@@ -205,6 +205,50 @@ def class_portraits(rr: RelationalReader, file_system, data_path: Optional[str])
     return result
 
 
+def class_art(rr: RelationalReader, file_system, data_path: Optional[str]) -> dict:
+    """PoE2 : blason de chaque classe (bouton du choix de classe, 100 px) et illustration ronde de
+    chaque ascendance (512 px). Renvoie {"emblems": {classe: image}, "ascendancies": {ascendance:
+    {"class": classe, "art": image}}}.
+    """
+    import os
+
+    from RePoE.parser.util import export_image
+
+    if file_system is None or data_path is None or os.environ.get("REPOE_NO_PORTRAITS"):
+        return {}
+
+    def fit(size):
+        def resize(image):
+            return image.resize((size, round(image.height * size / image.width))) if image.width > size else image
+
+        return resize
+
+    def slug(name: str) -> str:
+        return re.sub(r"[^A-Za-z0-9]+", "_", name).strip("_")
+
+    buttons = "Art/Textures/Interface/2D/2DArt/UIImages/InGame/CharacterCreation/ClassButtons/ClassButton"
+    emblems: dict = {}
+    for c in table(rr, "Characters"):
+        name = c["Name"]
+        dds = f"{buttons}{slug(name)}Normal.dds"
+        try:
+            file_system.get_file(dds)
+        except Exception:
+            continue
+        out = f"class_emblems/{slug(name)}.dds"
+        if export_image(dds, data_path, file_system, out, [".webp"], fit(100), always=True):
+            emblems[name] = f"class_emblems/{slug(name)}.webp"
+    ascendancies: dict = {}
+    for a in table(rr, "Ascendancy"):
+        name, path, character = a["Name"], a["PassiveTreeImage"], a["Character"]
+        if not name or name.startswith("[") or not path or not character:
+            continue
+        out = f"ascendancy_art/{slug(name)}.dds"
+        if export_image(path, data_path, file_system, out, [".webp"], fit(512), always=True):
+            ascendancies[name] = {"class": character["Name"], "art": f"ascendancy_art/{slug(name)}.webp"}
+    return {"emblems": emblems, "ascendancies": ascendancies}
+
+
 def norm(text: str) -> str:
     """Clé de rapprochement : minuscules, sans « the » initial ni ponctuation."""
     text = re.sub(r"^the\s+", "", (text or "").strip(), flags=re.IGNORECASE)

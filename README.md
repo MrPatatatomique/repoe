@@ -76,6 +76,7 @@ included in the data files.
   tags and areas.
 - `monsters.json`: Lists named monster varieties with their multipliers, tags, granted skills and the areas
   where their monster packs spawn.
+- `class_art.json`, `class_emblems/*.webp`, `ascendancy_art/*.webp` (PoE2): class emblems (100 px) and round ascendancy illustrations (512 px).
 - `class_portraits.json`, `class_portraits/*.webp` (PoE2): portrait of each character class (256 px high).
 - `npc_portraits/*.webp`: NPC dialogue portraits (256 px high), referenced by the `portrait` field of
   `npcs.json`. Exported even with `REPOE_NO_IMAGES` (set `REPOE_NO_PORTRAITS` to skip them).
