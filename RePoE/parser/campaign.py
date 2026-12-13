@@ -226,6 +226,16 @@ def class_art(rr: RelationalReader, file_system, data_path: Optional[str]) -> di
     def slug(name: str) -> str:
         return re.sub(r"[^A-Za-z0-9]+", "_", name).strip("_")
 
+    def disc(image):
+        # le médaillon n'est pas centré dans le bouton : recadré sur sa partie visible, carrée
+        box = image.getchannel("A").getbbox() if image.mode == "RGBA" else None
+        if box:
+            x0, y0, x1, y1 = box
+            side = max(x1 - x0, y1 - y0)
+            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+            image = image.crop((round(cx - side / 2), round(cy - side / 2), round(cx + side / 2), round(cy + side / 2)))
+        return image
+
     buttons = "Art/Textures/Interface/2D/2DArt/UIImages/InGame/CharacterCreation/ClassButtons/ClassButton"
     emblems: dict = {}
     for c in table(rr, "Characters"):
@@ -236,7 +246,7 @@ def class_art(rr: RelationalReader, file_system, data_path: Optional[str]) -> di
         except Exception:
             continue
         out = f"class_emblems/{slug(name)}.dds"
-        if export_image(dds, data_path, file_system, out, [".webp"], fit(100), always=True):
+        if export_image(dds, data_path, file_system, out, [".webp"], disc, always=True):
             emblems[name] = f"class_emblems/{slug(name)}.webp"
     ascendancies: dict = {}
     for a in table(rr, "Ascendancy"):
