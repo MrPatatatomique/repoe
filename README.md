@@ -74,6 +74,10 @@ included in the data files.
 - `npcs.json`: Lists named NPCs with the quests they reward and the dialogue categories (services) they offer.
 - `bosses.json`: Lists the monster varieties that world areas declare as bosses, with their multipliers,
   tags and areas.
+- `monsters.json`: Lists named monster varieties with their multipliers, tags, granted skills and the areas
+  where their monster packs spawn.
+- `npc_portraits/*.webp`: NPC dialogue portraits (256 px high), referenced by the `portrait` field of
+  `npcs.json`. Exported even with `REPOE_NO_IMAGES` (set `REPOE_NO_PORTRAITS` to skip them).
 
 ## Local export and published data (this fork)
 

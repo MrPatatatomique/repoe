@@ -1,4 +1,4 @@
-"""Shared export logic for campaign data (quests, quest items, NPCs, bosses).
+"""Shared export logic for campaign data (quests, quest items, NPCs, bosses, monsters).
 
 PoE1 and PoE2 store the same information in tables whose column names differ slightly, so
 columns are looked up by a list of candidate names.
@@ -132,8 +132,71 @@ def quest_items(rr: RelationalReader) -> dict:
     return result
 
 
-def npcs(rr: RelationalReader) -> dict:
-    """Named NPCs with the quests they reward and the services they offer (dialogue categories)."""
+PORTRAIT_HEIGHT = 256
+
+
+def npc_portraits(rr: RelationalReader, file_system, data_path: Optional[str]) -> dict:
+    """Dialogue portraits by NPC name, exported as `npc_portraits/<name>.webp` (256 px high).
+
+    Exported even with REPOE_NO_IMAGES (set REPOE_NO_PORTRAITS to skip them).
+    Returns {portrait name: relative image path}.
+    """
+    import os
+
+    from RePoE.parser.util import export_image
+
+    if file_system is None or data_path is None or os.environ.get("REPOE_NO_PORTRAITS"):
+        return {}
+
+    def shrink(image):
+        if image.height > PORTRAIT_HEIGHT:
+            width = round(image.width * PORTRAIT_HEIGHT / image.height)
+            image = image.resize((width, PORTRAIT_HEIGHT))
+        return image
+
+    result: dict = {}
+    for p in table(rr, "NPCPortraits"):
+        name, path = p["Name"], p["PortraitFile"]
+        if not name or not path:
+            continue
+        slug = re.sub(r"[^A-Za-z0-9]+", "_", name).strip("_")
+        out = f"npc_portraits/{slug}.dds"
+        dds = f"Art/Textures/Interface/2D/{path.removeprefix('Art/')}.dds"
+        if export_image(dds, data_path, file_system, out, [".webp"], shrink, always=True):
+            image = f"npc_portraits/{slug}.webp"
+            # retrouvé par le nom du portrait ou par celui de son fichier (« Kura » pour Kurai)
+            result[norm(name)] = image
+            result.setdefault(norm(path.rsplit("/", 1)[-1]), image)
+    return result
+
+
+def norm(text: str) -> str:
+    """Clé de rapprochement : minuscules, sans « the » initial ni ponctuation."""
+    text = re.sub(r"^the\s+", "", (text or "").strip(), flags=re.IGNORECASE)
+    return re.sub(r"[^a-z0-9]+", "", text.lower())
+
+
+def portrait_of(n: DatRecord, portraits: dict) -> Optional[str]:
+    """Portrait d'un PNJ : colonne Portrait, sinon son nom, son nom court ou la fin de son id."""
+    if not portraits:
+        return None
+    linked = col(n, "Portrait", "NPCPortraitsKey")
+    candidates = [
+        key_id(linked, "Name") if linked is not None else None,
+        n["Name"],
+        n["ShortName"],
+        n["Id"].rsplit("/", 1)[-1],
+    ]
+    for c in candidates:
+        if c and norm(c) in portraits:
+            return portraits[norm(c)]
+    return None
+
+
+def npcs(rr: RelationalReader, file_system=None, data_path: Optional[str] = None) -> dict:
+    """Named NPCs with the quests they reward, the services they offer (dialogue categories) and
+    their dialogue portrait when they have one (matched by name or short name)."""
+    portraits = npc_portraits(rr, file_system, data_path)
     offers = {o["Id"]: key_id(o["QuestKey"]) for o in table(rr, "QuestRewardOffers")}
     result: dict = {}
     for n in table(rr, "NPCs"):
@@ -148,6 +211,7 @@ def npcs(rr: RelationalReader) -> dict:
             "short_name": n["ShortName"] or None,
             "act": act,
             "gender": n["Gender"] or None,
+            "portrait": portrait_of(n, portraits),
             "quests": [],
             "services": [],
         }
@@ -185,4 +249,48 @@ def bosses(rr: RelationalReader) -> dict:
                 }
             if area["Id"] not in boss["areas"]:
                 boss["areas"].append(area["Id"])
+    return result
+
+
+def monsters(rr: RelationalReader) -> dict:
+    """Named monster varieties with their multipliers, tags, skills and the areas where their packs
+    spawn (monster packs: pack entries, pack bosses and additional monsters)."""
+    areas_of: dict = {}
+
+    def add(monster, area_ids):
+        if monster is None:
+            return
+        bucket = areas_of.setdefault(monster["Id"], [])
+        for a in area_ids:
+            if a and a not in bucket:
+                bucket.append(a)
+
+    packs: dict = {}
+    for p in table(rr, "MonsterPacks"):
+        area_ids = ids(col(p, "WorldAreasKeys", "WorldAreas", default=[])) + ids(
+            col(p, "WorldAreas2", default=[])
+        )
+        packs[p["Id"]] = area_ids
+        for m in col(p, "BossMonster_MonsterVarietiesKeys", "BossMonsters", default=[]) or []:
+            add(m, area_ids)
+        for m in col(p, "AdditionalMonsters", default=[]) or []:
+            add(m, area_ids)
+    for e in table(rr, "MonsterPackEntries"):
+        add(e["MonsterVarietiesKey"], packs.get(key_id(e["MonsterPacksKey"]), []))
+
+    result: dict = {}
+    for m in table(rr, "MonsterVarieties"):
+        name = m["Name"]
+        if not name or name.startswith("["):
+            continue
+        result[m["Id"]] = {
+            "name": name,
+            "monster_type": key_id(col(m, "MonsterTypesKey", "MonsterType")),
+            "life_multiplier": m["LifeMultiplier"],
+            "damage_multiplier": m["DamageMultiplier"],
+            "experience_multiplier": m["ExperienceMultiplier"],
+            "tags": ids(col(m, "TagsKeys", "Tags", default=[])),
+            "skills": ids(col(m, "GrantedEffectsKeys", "GrantedEffects", default=[])),
+            "areas": [a for a in areas_of.get(m["Id"], []) if a != "NULL"],
+        }
     return result

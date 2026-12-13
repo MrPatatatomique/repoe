@@ -11,8 +11,8 @@ PY="${PYTHON:-../.venv/bin/repoe}"
 # les images restent prises sur repoe-fork.github.io
 export REPOE_NO_IMAGES="${REPOE_NO_IMAGES-1}"
 
-POE1_MODULES=(base_items mods uniques gems essences fossils world_areas quests npcs bosses)
-POE2_MODULES=(base_items mods uniques skill_gems skills augments world_areas keywords quests npcs bosses)
+POE1_MODULES=(base_items mods uniques gems essences fossils world_areas quests npcs bosses monsters)
+POE2_MODULES=(base_items mods uniques skill_gems skills augments world_areas keywords quests npcs bosses monsters)
 
 cdn_url() {
   local n=$1 url

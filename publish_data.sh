@@ -50,6 +50,8 @@ publish() {
     if [[ -f "$min" ]]; then cp "$min" "$work/$name"; else cp "$f" "$work/$name"; fi
   done
   cp "$dir/version.txt" "$work/version.txt"
+  # images propres au fork (portraits des PNJ)
+  [[ -d "$dir/npc_portraits" ]] && cp -r "$dir/npc_portraits" "$work/npc_portraits"
   printf '# RePoE %s\n\nExport %s (ligue %s) de notre fork de RePoE, lu par poe-tool.\n' \
     "$game" "$version" "$league" > "$work/README.md"
   git -C "$work" add -A

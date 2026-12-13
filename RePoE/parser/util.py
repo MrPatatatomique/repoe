@@ -204,8 +204,10 @@ def export_image(
     outfile: str | None = None,
     extensions=[".png", ".webp"],
     compose: Callable[[Image], Image] | None = None,
+    always: bool = False,
 ) -> bool:
-    if os.environ.get("REPOE_NO_IMAGES"):
+    # always : images propres au fork (portraits des PNJ), exportées même avec REPOE_NO_IMAGES
+    if os.environ.get("REPOE_NO_IMAGES") and not always:
         return True
     dest = os.path.join(data_path, os.path.splitext(outfile or ddsfile)[0])
     if dest in exported_images:
